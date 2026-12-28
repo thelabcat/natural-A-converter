@@ -28,7 +28,7 @@ import threading
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 import mutagen  # Tag handling
-from mutagen import id3
+from mutagen import id3, mp4
 import pydub  # Audio processing
 
 
@@ -38,7 +38,8 @@ STANDARD_A = 440  # Pitch change factor
 
 # The ID3 tag to mark the natural tuned files with
 NATURAL_TUNING_TAG = id3.COMM(encoding=0, text="432 Hz", lang="eng", desc="Tuning")
-NATURAL_TUNING_TAG_KEY = "TXXX:" + NATURAL_TUNING_TAG.desc
+NATURAL_TUNING_TAG_KEY = NATURAL_TUNING_TAG.HashKey
+MP4_TUNING_KEY = "----:com.apple.iTunes:Tuning"
 
 INFOLDER_DEF = os.getcwd()  # Default input folder
 
@@ -387,6 +388,29 @@ class MainWindow(tk.Tk):
         return True
 
 
+def read_tags(filename: Path):
+    """Raw AAC has no Mutagen tag writer, so handle its ID3 prefix directly."""
+    if filename.suffix.lower() == ".aac":
+        try:
+            return id3.ID3(filename)
+        except id3.ID3NoHeaderError:
+            return id3.ID3()
+    audio = mutagen.File(filename)
+    if audio.tags is None:
+        audio.add_tags()
+    return audio.tags
+
+
+def tuning_marker(tags):
+    """Return the key and the value used for a 432 Hz marker in this container."""
+    if isinstance(tags, id3.ID3):
+        return NATURAL_TUNING_TAG_KEY, NATURAL_TUNING_TAG
+    if isinstance(tags, mp4.MP4Tags):
+        return MP4_TUNING_KEY, [mp4.MP4FreeForm(b"432 Hz")]
+    # FLAC and Ogg Vorbis use Vorbis comments.
+    return "TUNING", ["432 Hz"]
+
+
 class FileConverter(threading.Thread):
     """Convert a list of files to the outdir, and update the gui"""
 
@@ -472,10 +496,12 @@ class FileConverter(threading.Thread):
             return
         self.gui.status_updates.put(f"Loading `{debugname}`...")
         music = pydub.AudioSegment.from_file(inname)
-        oldtags = mutagen.File(inname)
+        tags = read_tags(inname)
+        key, marker = tuning_marker(tags)
+        already_natural = tags.get(key) == marker
         
         # Does nothing if the tag is missing, but we are converting to standard
-        if NATURAL_TUNING_TAG_KEY in oldtags and not self.to_standard:
+        if already_natural and not self.to_standard:
             print(f"Tags of `{inname}` say it is already converted.")
             self.skips += 1
             return
@@ -488,17 +514,25 @@ class FileConverter(threading.Thread):
         if self.cancel:
             return
         self.gui.status_updates.put(f"Exporting `{debugname}`...")
-        music.export(outname, format=outname.suffix.removeprefix("."))
+        extension = outname.suffix[1:].lower()
+        muxer = {"m4a": "ipod", "aac": "adts"}.get(extension, extension)
+        music.export(outname, format=muxer).close()
 
-        # Copy and control ID3 tags
-        self.gui.status_updates.put(f"Setting ID3 tags of `{debugname}`...")
-        newtags = mutagen.File(outname)
-        newtags.tags = oldtags.tags
-        if self.to_standard and NATURAL_TUNING_TAG_KEY in oldtags:
-            newtags.tags.pop(NATURAL_TUNING_TAG_KEY)
+        self.gui.status_updates.put(f"Setting tags of `{debugname}`...")
+        if self.to_standard and already_natural:
+            del tags[key]
         elif not self.to_standard:
-            newtags.tags.add(NATURAL_TUNING_TAG)
-        newtags.save()
+            tags[key] = marker
+
+        if extension == "aac":
+            tags.save(outname)
+        else:
+            output = mutagen.File(outname)
+            if output.tags is None:
+                output.add_tags()
+            output.tags.clear()
+            output.tags.update(tags)
+            output.save()
 
         # Converting the file is finished
         self.completions += 1
