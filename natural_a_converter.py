@@ -37,7 +37,7 @@ STANDARD_A = 440  # Pitch change factor
 
 # The ID3 tag to mark the natural tuned files with
 NATURAL_TUNING_TAG = id3.COMM(encoding=0, text="432 Hz", lang="eng", desc="Tuning")
-NATURAL_TUNING_TAG_KEY = "TXXX:" + NATURAL_TUNING_TAG.desc
+NATURAL_TUNING_TAG_KEY = f"COMM:{NATURAL_TUNING_TAG.desc}:{NATURAL_TUNING_TAG.lang}"
 
 INFOLDER_DEF = os.getcwd()  # Default input folder
 
