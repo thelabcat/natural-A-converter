@@ -20,17 +20,16 @@ S.D.G.
 
 # --Modules--
 import os
-from os import path as op
-from pathlib import Path
-from queue import Queue
 import shutil
 import threading
 import tkinter as tk
+from os import path as op
+from pathlib import Path
+from queue import Queue
 from tkinter import filedialog, messagebox, ttk
-import mutagen  # Tag handling
-from mutagen import id3
-import pydub  # Audio processing
 
+import pydub  # Audio processing
+from mutagen import id3
 
 # --Absolute variables--
 NATURAL_A = 432
@@ -52,7 +51,7 @@ CODEC_HANDLER = shutil.which("ffmpeg") or shutil.which("avconv")
 FORMATS = (
     (".wav"),
     (".wav", ".mp3", ".m4a", ".aac", ".ogg", ".flac"),
-    )[bool(CODEC_HANDLER)]
+)[bool(CODEC_HANDLER)]
 
 FOLDERPROGRESS_LEN = 100  # Length of folder progress bar
 
@@ -92,9 +91,9 @@ class MainWindow(tk.Tk):
         if not CODEC_HANDLER:
             messagebox.showwarning(
                 "FFmpeg not found",
-                "The system did not find FFmpeg (or the LibAV equivalent) " +
-                "on PATH. Program will only convert WAV files."
-                )
+                "The system did not find FFmpeg (or the LibAV equivalent) "
+                + "on PATH. Program will only convert WAV files.",
+            )
         self.mainloop()
 
     @property
@@ -141,18 +140,28 @@ class MainWindow(tk.Tk):
             sticky=tk.NSEW,
             padx=(GUI_PAD, GUI_PAD / 2),
             pady=GUI_PAD,
-            )
+        )
 
         self.indir_entry = ttk.Entry(self.folder_sel_frame, textvariable=self.__indir)
-        self.indir_entry.grid(row=0, column=1, sticky=tk.NSEW, padx=GUI_PAD / 2, pady=GUI_PAD)
+        self.indir_entry.grid(
+            row=0, column=1, sticky=tk.NSEW, padx=GUI_PAD / 2, pady=GUI_PAD
+        )
 
-        self.indir_browse_bttn = ttk.Button(self.folder_sel_frame, text="Browse", command=self.browse_indir)
-        self.indir_browse_bttn.grid(row=0, column=2, sticky=tk.NSEW, padx=GUI_PAD / 2, pady=GUI_PAD)
+        self.indir_browse_bttn = ttk.Button(
+            self.folder_sel_frame, text="Browse", command=self.browse_indir
+        )
+        self.indir_browse_bttn.grid(
+            row=0, column=2, sticky=tk.NSEW, padx=GUI_PAD / 2, pady=GUI_PAD
+        )
         self.lockable_widgets.append(self.indir_browse_bttn)
 
         self.recursive = tk.BooleanVar(self)
-        self.recursive_checkbttn = ttk.Checkbutton(self.folder_sel_frame, text="Recursive", variable=self.recursive)
-        self.recursive_checkbttn.grid(row=0, column=3, sticky=tk.NSEW, padx=(GUI_PAD / 2, GUI_PAD), pady=GUI_PAD)
+        self.recursive_checkbttn = ttk.Checkbutton(
+            self.folder_sel_frame, text="Recursive", variable=self.recursive
+        )
+        self.recursive_checkbttn.grid(
+            row=0, column=3, sticky=tk.NSEW, padx=(GUI_PAD / 2, GUI_PAD), pady=GUI_PAD
+        )
         self.lockable_widgets.append(self.recursive_checkbttn)
 
         # Outfolder selector
@@ -164,43 +173,81 @@ class MainWindow(tk.Tk):
             sticky=tk.NSEW,
             padx=(GUI_PAD, GUI_PAD / 2),
             pady=GUI_PAD,
-            )
+        )
 
         self.outdir_entry = ttk.Entry(self.folder_sel_frame, textvariable=self.__outdir)
-        self.outdir_entry.grid(row=1, column=1, sticky=tk.NSEW, padx=GUI_PAD / 2, pady=GUI_PAD)
+        self.outdir_entry.grid(
+            row=1, column=1, sticky=tk.NSEW, padx=GUI_PAD / 2, pady=GUI_PAD
+        )
 
-        self.outdir_browse_bttn = ttk.Button(self.folder_sel_frame, text="Browse", command=self.browse_outdir)
-        self.outdir_browse_bttn.grid(row=1, column=2, sticky=tk.NSEW, padx=GUI_PAD / 2, pady=GUI_PAD)
+        self.outdir_browse_bttn = ttk.Button(
+            self.folder_sel_frame, text="Browse", command=self.browse_outdir
+        )
+        self.outdir_browse_bttn.grid(
+            row=1, column=2, sticky=tk.NSEW, padx=GUI_PAD / 2, pady=GUI_PAD
+        )
         self.lockable_widgets.append(self.outdir_browse_bttn)
 
-        self.outdir_default_bttn = ttk.Button(self.folder_sel_frame, text="Default", command=self.outdir_to_default)
-        self.outdir_default_bttn.grid(row=1, column=3, sticky=tk.NSEW, padx=GUI_PAD / 2, pady=GUI_PAD)
+        self.outdir_default_bttn = ttk.Button(
+            self.folder_sel_frame, text="Default", command=self.outdir_to_default
+        )
+        self.outdir_default_bttn.grid(
+            row=1, column=3, sticky=tk.NSEW, padx=GUI_PAD / 2, pady=GUI_PAD
+        )
         self.lockable_widgets.append(self.outdir_default_bttn)
 
-        self.folder_sel_frame.columnconfigure(1, weight=1)  # Set center column (the one with the fields) to expand sideways)
+        self.folder_sel_frame.columnconfigure(
+            1, weight=1
+        )  # Set center column (the one with the fields) to expand sideways)
 
         # --Progress bars--
-        self.folderprogress = ttk.Progressbar(self.frame, orient=tk.HORIZONTAL, length=FOLDERPROGRESS_LEN, mode="determinate")
-        self.folderprogress.grid(row=1, column=0, columnspan=2, sticky=tk.EW, padx=GUI_PAD, pady=(GUI_PAD, 0))
+        self.folderprogress = ttk.Progressbar(
+            self.frame,
+            orient=tk.HORIZONTAL,
+            length=FOLDERPROGRESS_LEN,
+            mode="determinate",
+        )
+        self.folderprogress.grid(
+            row=1, column=0, columnspan=2, sticky=tk.EW, padx=GUI_PAD, pady=(GUI_PAD, 0)
+        )
 
-        self.fileprogress = ttk.Progressbar(self.frame, orient=tk.HORIZONTAL, length=3, mode="indeterminate")
-        self.fileprogress.grid(row=2, column=0, columnspan=2, sticky=tk.EW, padx=GUI_PAD, pady=(0, GUI_PAD))
+        self.fileprogress = ttk.Progressbar(
+            self.frame, orient=tk.HORIZONTAL, length=3, mode="indeterminate"
+        )
+        self.fileprogress.grid(
+            row=2, column=0, columnspan=2, sticky=tk.EW, padx=GUI_PAD, pady=(0, GUI_PAD)
+        )
 
         # --Conversion mode select--
-        r1 = ttk.Radiobutton(self.frame, text="To Natural A", value=False, variable=self.__convert_to_standard)
+        r1 = ttk.Radiobutton(
+            self.frame,
+            text="To Natural A",
+            value=False,
+            variable=self.__convert_to_standard,
+        )
         r1.grid(row=4, column=0, sticky=tk.NSEW, padx=GUI_PAD, pady=GUI_PAD)
-        r2 = ttk.Radiobutton(self.frame, text="To Standard A", value=True, variable=self.__convert_to_standard)
+        r2 = ttk.Radiobutton(
+            self.frame,
+            text="To Standard A",
+            value=True,
+            variable=self.__convert_to_standard,
+        )
         r2.grid(row=4, column=1, sticky=tk.NSEW, padx=GUI_PAD, pady=GUI_PAD)
         self.lockable_widgets += [r1, r2]
-        
 
         # --Status display--
-        ttk.Label(self.frame, textvariable=self.__status).grid(row=3, column=0, columnspan=2, padx=GUI_PAD, pady=GUI_PAD)
+        ttk.Label(self.frame, textvariable=self.__status).grid(
+            row=3, column=0, columnspan=2, padx=GUI_PAD, pady=GUI_PAD
+        )
 
         # --Convert button--
-        self.convert_bttn = ttk.Button(self.frame)  # , text = "Convert", command = self.start_conversion)
+        self.convert_bttn = ttk.Button(
+            self.frame
+        )  # , text = "Convert", command = self.start_conversion)
         self.convert_bttn_modeset(True)
-        self.convert_bttn.grid(row=5, column=0, columnspan=2, sticky=tk.NSEW, padx=GUI_PAD, pady=GUI_PAD)
+        self.convert_bttn.grid(
+            row=5, column=0, columnspan=2, sticky=tk.NSEW, padx=GUI_PAD, pady=GUI_PAD
+        )
 
         # --Expansion rules--
         self.frame.columnconfigure(0, weight=1)
@@ -228,7 +275,7 @@ class MainWindow(tk.Tk):
     def outdir_to_default(self):
         """Default the output folder to a subdirectory of the input folder"""
         self.outdir = op.join(self.indir, OUTFOLDER_DEF)
-    
+
     def deepest_valid_path(self, path: str | Path) -> Path:
         """Filter off invalid branches of a file path"""
         path = Path(path).absolute()
@@ -238,14 +285,20 @@ class MainWindow(tk.Tk):
 
     def browse_indir(self):
         """Browse for input folder"""
-        
-        folder = filedialog.askdirectory(title="Browse for input directory", initialdir=self.deepest_valid_path(self.indir))
+
+        folder = filedialog.askdirectory(
+            title="Browse for input directory",
+            initialdir=self.deepest_valid_path(self.indir),
+        )
         if folder:
             self.indir = folder
 
     def browse_outdir(self):
         """Browse for output folder"""
-        folder = filedialog.askdirectory(title="Browse for output directory", initialdir=self.deepest_valid_path(self.outdir))
+        folder = filedialog.askdirectory(
+            title="Browse for output directory",
+            initialdir=self.deepest_valid_path(self.outdir),
+        )
         if folder:
             self.outdir = folder
 
@@ -290,7 +343,13 @@ class MainWindow(tk.Tk):
         self.fileprogress.start()
 
         # Start the new thread
-        self.converter = FileConverter(self, self.indir, self.outdir, self.recursive.get(), self.__convert_to_standard.get())
+        self.converter = FileConverter(
+            self,
+            self.indir,
+            self.outdir,
+            self.recursive.get(),
+            self.__convert_to_standard.get(),
+        )
         self.converter.start()
 
         # Wait for it to finish, then reconfigure the GUI
@@ -317,15 +376,29 @@ class MainWindow(tk.Tk):
         if self.converter.cancel:
             messagebox.showinfo("Operation cancelled", "You cancelled the operation.")
         elif not self.converter.files:
-            messagebox.showerror("No files found", "No supported formats at the input location.")
+            messagebox.showerror(
+                "No files found", "No supported formats at the input location."
+            )
         elif len(self.converter.files) == self.converter.skips:
-            messagebox.showerror("All files already converted", "All found files already existed at the output location or were tagged as converted.")
+            messagebox.showerror(
+                "All files already converted",
+                "All found files already existed at the output location or were tagged as converted.",
+            )
         elif self.converter.skips:
-            messagebox.showwarning("Some files already converted", f"{self.converter.skips:,} found files  already existed at the output location or were tagged as converted.")
+            messagebox.showwarning(
+                "Some files already converted",
+                f"{self.converter.skips:,} found files  already existed at the output location or were tagged as converted.",
+            )
         if self.converter.fails:
-            messagebox.showerror("Completed with errors", f"{self.converter.fails:,} files failed to convert. See console output for more info.")
+            messagebox.showerror(
+                "Completed with errors",
+                f"{self.converter.fails:,} files failed to convert. See console output for more info.",
+            )
         if self.converter.completions:
-            messagebox.showinfo("Operation completed", f"Conversion of {self.converter.completions:,} files finished successfully.")
+            messagebox.showinfo(
+                "Operation completed",
+                f"Conversion of {self.converter.completions:,} files finished successfully.",
+            )
 
         self.status_updates.put("Ready.")
         self.set_enabled(True)
@@ -344,13 +417,20 @@ class MainWindow(tk.Tk):
     def verify_indir(self):
         """Verify the indir"""
         if self.indir == self.outdir:
-            messagebox.showerror("Input directory invalid", "Input and output directories must be different.")
+            messagebox.showerror(
+                "Input directory invalid",
+                "Input and output directories must be different.",
+            )
             return False
         if not self.indir.is_dir():
-            messagebox.showerror("Input directory invalid", "Input directory does not exist.")
+            messagebox.showerror(
+                "Input directory invalid", "Input directory does not exist."
+            )
             return False
         if not os.access(self.indir, os.R_OK):
-            messagebox.showerror("Permissions error", "Input directory is not readable to this user.")
+            messagebox.showerror(
+                "Permissions error", "Input directory is not readable to this user."
+            )
             return False
 
         return True
@@ -359,29 +439,42 @@ class MainWindow(tk.Tk):
         """Verify the out folder"""
 
         if self.indir == self.outdir:
-            messagebox.showerror("Output directory invalid", "Input and output directories must be different.")
+            messagebox.showerror(
+                "Output directory invalid",
+                "Input and output directories must be different.",
+            )
             return False
 
         # The output folder may not exist
         if not self.outdir.is_dir():
             # If it doesn't, we must create it
-            if messagebox.askyesno("Output folder nonexistent", "The selected output folder does not exist. Create?"):
+            if messagebox.askyesno(
+                "Output folder nonexistent",
+                "The selected output folder does not exist. Create?",
+            ):
                 try:
                     os.makedirs(self.outdir)
                     return True
                 except PermissionError:
-                    messagebox.showerror("Permissions error", f"Could not create `{self.outdir}` due to permissions error.")
+                    messagebox.showerror(
+                        "Permissions error",
+                        f"Could not create `{self.outdir}` due to permissions error.",
+                    )
                     self.outdir_to_default()
                     return False
 
             # If the user refuses to create it, we cannot continue
             else:
-                print("Output folder did not exist, auto-creation was declined by user.")
+                print(
+                    "Output folder did not exist, auto-creation was declined by user."
+                )
                 return False
 
         # The folder already exists, but we cannot write to it
         if not os.access(self.outdir, os.W_OK):
-            messagebox.showerror("Permissions error", "Output directory is not writeable to this user.")
+            messagebox.showerror(
+                "Permissions error", "Output directory is not writeable to this user."
+            )
             return False
 
         return True
@@ -390,7 +483,14 @@ class MainWindow(tk.Tk):
 class FileConverter(threading.Thread):
     """Convert a list of files to the outdir, and update the gui"""
 
-    def __init__(self, gui: MainWindow, indir: Path, outdir: Path, recursive: bool, to_standard: bool):
+    def __init__(
+        self,
+        gui: MainWindow,
+        indir: Path,
+        outdir: Path,
+        recursive: bool,
+        to_standard: bool,
+    ):
         """Convert a list of files to the outdir, and update the gui.
 
         Args:
@@ -425,7 +525,11 @@ class FileConverter(threading.Thread):
         # Scan for all files and folders, optionally digging recursively
         for fp in self.indir.glob("*" + "*" * self.recursive, recurse_symlinks=True):
             # If the scanned item is a file, the suffix is a valid format, and it is not already in the output directory
-            if fp.is_file() and fp.suffix.lower() in FORMATS and not fp.is_relative_to(self.outdir):
+            if (
+                fp.is_file()
+                and fp.suffix.lower() in FORMATS
+                and not fp.is_relative_to(self.outdir)
+            ):
                 self.files.append(fp)
 
         print(f"Found {len(self.files):,} total files.")
@@ -452,13 +556,15 @@ class FileConverter(threading.Thread):
                 os.makedirs(file_outdir, exist_ok=True)
                 self.convert_file(inname, outname, name)
             except Exception as e:
-                print(f"Error when converting `{inname}`: {repr(e)}")
+                print(f"Error when converting `{inname}`: {e!r}")
                 self.fails += 1
                 if op.exists(outname):
                     os.remove(outname)
-            self.gui.folderprogress_updates.put((i + 1) / len(self.files) * FOLDERPROGRESS_LEN)
+            self.gui.folderprogress_updates.put(
+                (i + 1) / len(self.files) * FOLDERPROGRESS_LEN
+            )
 
-    def convert_file(self, inname: Path, outname: Path, debugname: str="file"):
+    def convert_file(self, inname: Path, outname: Path, debugname: str = "file"):
         """Convert one file
 
         Args:
@@ -472,10 +578,13 @@ class FileConverter(threading.Thread):
             return
         self.gui.status_updates.put(f"Loading `{debugname}`...")
         music = pydub.AudioSegment.from_file(inname)
-        oldtags = mutagen.File(inname)
-        
+        try:
+            tags = id3.ID3(inname)
+        except id3.ID3NoHeaderError:  # Empty
+            tags = id3.ID3()
+
         # Does nothing if the tag is missing, but we are converting to standard
-        if NATURAL_TUNING_TAG_KEY in oldtags and not self.to_standard:
+        if NATURAL_TUNING_TAG_KEY in tags and not self.to_standard:
             print(f"Tags of `{inname}` say it is already converted.")
             self.skips += 1
             return
@@ -492,13 +601,11 @@ class FileConverter(threading.Thread):
 
         # Copy and control ID3 tags
         self.gui.status_updates.put(f"Setting ID3 tags of `{debugname}`...")
-        newtags = mutagen.File(outname)
-        newtags.tags = oldtags.tags
-        if self.to_standard and NATURAL_TUNING_TAG_KEY in oldtags:
-            newtags.tags.pop(NATURAL_TUNING_TAG_KEY)
+        if self.to_standard and NATURAL_TUNING_TAG_KEY in tags:
+            del tags[NATURAL_TUNING_TAG_KEY]
         elif not self.to_standard:
-            newtags.tags.add(NATURAL_TUNING_TAG)
-        newtags.save()
+            tags.add(NATURAL_TUNING_TAG)
+        tags.save(outname)
 
         # Converting the file is finished
         self.completions += 1
