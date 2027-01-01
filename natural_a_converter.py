@@ -521,16 +521,19 @@ class FileConverter(threading.Thread):
         self.gui.status_updates.put("Searching for files...")
 
         # Get files
-        self.files = []
         # Scan for all files and folders, optionally digging recursively
-        for fp in self.indir.glob("*" + "*" * self.recursive, recurse_symlinks=True):
+        self.files = [
+            fp
+            for fp in self.indir.glob(
+                "**/*" if self.recursive else "*", recurse_symlinks=True
+            )
             # If the scanned item is a file, the suffix is a valid format, and it is not already in the output directory
             if (
                 fp.is_file()
                 and fp.suffix.lower() in FORMATS
                 and not fp.is_relative_to(self.outdir)
-            ):
-                self.files.append(fp)
+            )
+        ]
 
         print(f"Found {len(self.files):,} total files.")
 
