@@ -274,7 +274,7 @@ class MainWindow(tk.Tk):
 
     def outdir_to_default(self):
         """Default the output folder to a subdirectory of the input folder"""
-        self.outdir = op.join(self.indir, OUTFOLDER_DEF)
+        self.outdir = self.indir / OUTFOLDER_DEF
 
     def deepest_valid_path(self, path: str | Path) -> Path:
         """Filter off invalid branches of a file path"""
@@ -453,7 +453,7 @@ class MainWindow(tk.Tk):
                 "The selected output folder does not exist. Create?",
             ):
                 try:
-                    os.makedirs(self.outdir)
+                    self.outdir.mkdir(parents=True)
                     return True
                 except PermissionError:
                     messagebox.showerror(
@@ -540,26 +540,25 @@ class FileConverter(threading.Thread):
                 break
 
             # Get just the base filename for debug
-            name = op.basename(inname)
+            name = inname.name
 
             # Use the relative location of the input file within the input directory
             # for its new relative location in the output directory
             outname = self.outdir / inname.relative_to(self.indir)
-            if op.exists(outname):
+            if outname.exists():
                 print(outname, "exists. Skipping.")
                 self.skips += 1
                 continue
 
             # Exact outdir per file to preserve recursive structure
-            file_outdir = op.dirname(outname)
+            file_outdir = outname.parent
             try:
-                os.makedirs(file_outdir, exist_ok=True)
+                file_outdir.mkdir(parents=True, exist_ok=True)
                 self.convert_file(inname, outname, name)
             except Exception as e:
                 print(f"Error when converting `{inname}`: {e!r}")
                 self.fails += 1
-                if op.exists(outname):
-                    os.remove(outname)
+                outname.unlink(missing_ok=True)
             self.gui.folderprogress_updates.put(
                 (i + 1) / len(self.files) * FOLDERPROGRESS_LEN
             )
