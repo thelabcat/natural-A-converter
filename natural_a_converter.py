@@ -49,7 +49,7 @@ CODEC_HANDLER = shutil.which("ffmpeg") or shutil.which("avconv")
 
 # Accepted audio formats
 FORMATS = (
-    (".wav"),
+    (".wav",),
     (".wav", ".mp3", ".m4a", ".aac", ".ogg", ".flac"),
 )[bool(CODEC_HANDLER)]
 
